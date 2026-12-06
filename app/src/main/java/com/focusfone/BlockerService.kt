@@ -1,9 +1,9 @@
 package com.focusfone
 
 import android.accessibilityservice.AccessibilityService
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import android.os.SystemClock
 import java.util.ArrayDeque
 import java.util.LinkedHashSet
 
@@ -32,11 +32,21 @@ class BlockerService : AccessibilityService() {
         val root = if (activeRoot?.packageName?.toString() == packageName) {
             activeRoot
         } else {
+            activeRoot?.recycle()
             event.source ?: return
         }
-        if (root.packageName?.toString() != packageName) return
+        if (root.packageName?.toString() != packageName) {
+            root.recycle()
+            return
+        }
 
-        if (containsBlockingView(packageName, root)) {
+        val shouldBlock = try {
+            containsBlockingView(packageName, root)
+        } finally {
+            root.recycle()
+        }
+
+        if (shouldBlock) {
             val now = SystemClock.elapsedRealtime()
             if (lastHomeActionAt == 0L || now - lastHomeActionAt >= BLOCK_DEBOUNCE_MS) {
                 lastHomeActionAt = now
@@ -65,22 +75,30 @@ class BlockerService : AccessibilityService() {
         val pending = ArrayDeque<AccessibilityNodeInfo>()
         pending.addLast(root)
 
-        while (pending.isNotEmpty()) {
-            val node = pending.removeFirst()
-            val viewId = node.viewIdResourceName
-            if (!viewId.isNullOrEmpty()) {
-                if (Rules.blocks(packageName, viewId)) matched = true
-                if (recordIds && recordedIds.add(viewId)) {
-                    changed = true
-                    if (recordedIds.size > MAX_RECORDED_IDS) {
-                        recordedIds.remove(recordedIds.first())
+        try {
+            while (pending.isNotEmpty()) {
+                val node = pending.removeFirst()
+                try {
+                    val viewId = node.viewIdResourceName
+                    if (!viewId.isNullOrEmpty()) {
+                        if (Rules.blocks(packageName, viewId)) matched = true
+                        if (recordIds && recordedIds.add(viewId)) {
+                            changed = true
+                            if (recordedIds.size > MAX_RECORDED_IDS) {
+                                recordedIds.remove(recordedIds.first())
+                            }
+                        }
                     }
+
+                    for (index in 0 until node.childCount) {
+                        node.getChild(index)?.let(pending::addLast)
+                    }
+                } finally {
+                    if (node !== root) node.recycle()
                 }
             }
-
-            for (index in 0 until node.childCount) {
-                node.getChild(index)?.let(pending::addLast)
-            }
+        } finally {
+            pending.forEach(AccessibilityNodeInfo::recycle)
         }
 
         if (changed) {
