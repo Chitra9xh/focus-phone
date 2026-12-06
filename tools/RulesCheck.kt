@@ -1,3 +1,4 @@
+// Run: kotlinc app/src/main/java/com/focusfone/Rules.kt tools/RulesCheck.kt -include-runtime -d /tmp/focusfone-rules.jar && java -jar /tmp/focusfone-rules.jar
 package com.focusfone
 
 fun main() {
