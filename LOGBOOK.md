@@ -33,3 +33,9 @@
 - Issue: #9
 - Decisions locked in: Volume filtering runs only while the widget cover is active. Turning the screen off clears the cover as a recovery measure.
 - Open / follow-ups: Add the five-second centered quote and verify the standalone APK.
+
+### [FOCUS FONE] 2026-12-23 — Phase 3 / Step 2 — partial
+- What changed: Added a centered white quote on black for five seconds after Home. Saving an empty quote turns the overlay off.
+- Issue: #8
+- Decisions locked in: The quote uses the existing accessibility overlay and leaves volume keys alone. The standalone build contains no friend controls.
+- Open / follow-ups: Verify the standalone APK on the phone and finish the friend branch separately.

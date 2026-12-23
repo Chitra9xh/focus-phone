@@ -58,6 +58,21 @@ class MainActivity : Activity() {
             setPadding(0, dp(8), 0, dp(16))
         })
 
+        val quote = EditText(this).apply {
+            hint = "Optional quote after blocking"
+            setText(preferences.getString("quote", ""))
+        }
+        content.addView(quote)
+        content.addView(Button(this).apply {
+            text = "Save quote"
+            setOnClickListener {
+                val value = quote.text.toString().trim()
+                preferences.edit().putString("quote", value).apply()
+                val message = if (value.isEmpty()) "Quote off" else "Quote saved"
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            }
+        })
+
         content.addView(TextView(this).apply {
             text = "Black screen exit pattern. U = volume up, D = volume down."
             setPadding(0, dp(16), 0, 0)
