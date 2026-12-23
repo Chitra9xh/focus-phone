@@ -33,3 +33,9 @@
 - Issue: #6
 - Decisions locked in: Temporary access ends at the current window boundary. Service disconnection, a clock change, or a schedule edit cancels it.
 - Open / follow-ups: Document setup and check the final APK on the phone.
+
+### [FOCUS FONE] 2026-12-23 — Phase 2 / Step 3 — partial
+- What changed: Documented installation from Actions, restricted settings, tamper limits, daily windows, debug IDs, and Android Studio setup.
+- Issue: #7
+- Decisions locked in: Keep the existing debug artifact and pinned toolchain.
+- Open / follow-ups: Specify quote behavior and finish the widget and volume pattern before final verification.
