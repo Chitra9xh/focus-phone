@@ -24,6 +24,8 @@ fun main() {
     check(remaining("12:30") == 0L)
     check(remaining("23:55") == 20 * 60_000L)
     check(remaining("00:01") == 14 * 60_000L)
+    check(Access.sessionEnd(0, 1_800_000, 10) == 900_000L)
+    check(Access.sessionEnd(0, 480_000, 10) == 480_000L)
     check(!Access.allowed(299_999, 0, 600_000))
     check(Access.allowed(300_000, 0, 600_000))
     check(!Access.allowed(600_000, 0, 600_000))

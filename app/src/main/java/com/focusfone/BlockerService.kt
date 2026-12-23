@@ -93,14 +93,14 @@ class BlockerService : AccessibilityService() {
         refreshAccess()
     }
 
-    fun requestAccess(end: Long): String {
+    fun requestAccess(end: Long, minutes: Int): String {
         val now = SystemClock.elapsedRealtime()
         if (deadline > now) return "Access is already pending or active."
         if (end - now <= Access.WAIT_MS) return "Too little time remains in this window."
         requestedAt = now
-        deadline = end
+        deadline = Access.sessionEnd(now, end, minutes)
         refreshAccess()
-        return "Access starts in five minutes and ends when this window closes."
+        return "Access starts in five minutes and lasts up to $minutes minutes, within this window."
     }
 
     private fun refreshAccess() {

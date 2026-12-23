@@ -49,3 +49,9 @@
 - Issue: #8
 - Decisions locked in: The quote uses the existing accessibility overlay and leaves volume keys alone. The standalone build contains no friend controls.
 - Open / follow-ups: Verify the standalone APK on the phone and finish the friend branch separately.
+
+### [FOCUS FONE] 2026-12-23 — Phase 2 / Step 3 — partial
+- What changed: Added password-protected session length to the separate friend version and incorporated the standalone quote and widget.
+- Issue: #6
+- Decisions locked in: Start after five minutes and stop at the earlier of session expiry or window close. Keep this branch separate from main.
+- Open / follow-ups: Verify both APKs, complete the phone checks, and keep the final logbook local.

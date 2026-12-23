@@ -38,6 +38,9 @@ internal object Access {
 
     fun valid(text: String) = windows(text).isNotEmpty()
 
+    fun sessionEnd(requestedAt: Long, windowEnd: Long, minutes: Int) =
+        minOf(windowEnd, requestedAt + WAIT_MS + minutes * 60_000L)
+
     fun allowed(now: Long, start: Long, end: Long) = now >= start + WAIT_MS && now < end
 
     fun remaining(text: String, now: ZonedDateTime): Long {

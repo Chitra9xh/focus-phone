@@ -19,6 +19,7 @@ import java.time.ZonedDateTime
 class MainActivity : Activity() {
     private lateinit var debugOutput: TextView
     private lateinit var windows: EditText
+    private lateinit var duration: EditText
     private lateinit var password: EditText
     private lateinit var status: TextView
     private var checking = false
@@ -74,6 +75,13 @@ class MainActivity : Activity() {
             setText(preferences.getString("windows", ""))
         }
         content.addView(windows)
+        duration = EditText(this).apply {
+            hint = "Session length in minutes"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            val minutes = preferences.getInt("minutes", 0)
+            if (minutes > 0) setText(minutes.toString())
+        }
+        content.addView(duration)
         password = EditText(this).apply {
             hint = "Friend’s password"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -82,7 +90,7 @@ class MainActivity : Activity() {
         }
         content.addView(password)
         content.addView(Button(this).apply {
-            text = "Save daily windows"
+            text = "Save windows and session length"
             setOnClickListener { saveWindows() }
         })
         status = TextView(this).apply {
@@ -182,24 +190,31 @@ class MainActivity : Activity() {
             status.text = "Use separate HH:mm-HH:mm windows, each longer than five minutes."
             return
         }
+        val minutes = duration.text.toString().toIntOrNull()
+        if (minutes == null || minutes < 1) {
+            duration.error = "Enter a positive whole number of minutes."
+            return
+        }
         authenticate { verifier ->
-            if (windows.text.toString().trim() != schedule) {
-                status.text = "Windows changed. Save again."
+            if (windows.text.toString().trim() != schedule || duration.text.toString().toIntOrNull() != minutes) {
+                status.text = "Settings changed. Save again."
                 return@authenticate
             }
-            preferences.edit().putString("windows", schedule).putString("verifier", verifier).apply()
+            preferences.edit().putString("windows", schedule)
+                .putInt("minutes", minutes).putString("verifier", verifier).apply()
             BlockerService.connected?.cancelAccess()
-            status.text = "Daily windows saved."
+            status.text = "Windows and session length saved."
         }
     }
 
     private fun requestAccess() {
         val schedule = preferences.getString("windows", "").orEmpty()
-        if (!preferences.contains("verifier") || schedule.isEmpty()) {
-            status.text = "Save daily windows with your friend first."
+        val minutes = preferences.getInt("minutes", 0)
+        if (!preferences.contains("verifier") || schedule.isEmpty() || minutes < 1) {
+            status.text = "Save your windows and session length with your friend first."
             return
         }
-        if (windows.text.toString().trim() != schedule) {
+        if (windows.text.toString().trim() != schedule || duration.text.toString().toIntOrNull() != minutes) {
             status.text = "Save changes before requesting access."
             return
         }
@@ -213,8 +228,10 @@ class MainActivity : Activity() {
             val left = Access.remaining(schedule, ZonedDateTime.now())
             val end = minOf(now + remaining, SystemClock.elapsedRealtime() + left)
             status.text = when {
-                preferences.getString("windows", null) != schedule -> "Schedule changed. Try again."
-                else -> BlockerService.connected?.requestAccess(end) ?: "Enable the accessibility service first."
+                preferences.getString("windows", null) != schedule ||
+                    preferences.getInt("minutes", 0) != minutes -> "Settings changed. Try again."
+                else -> BlockerService.connected?.requestAccess(end, minutes)
+                    ?: "Enable the accessibility service first."
             }
         }
     }
