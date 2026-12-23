@@ -11,5 +11,10 @@ fun main() {
     check("com.google.android.youtube:id/player_view" !in shorts)
     check("com.instagram.android:id/feed_recycler_view" !in reels)
     check(Rules.playerIds("com.facebook.katana").isEmpty())
+    check(Rules.validPattern("UUDD"))
+    check(!Rules.validPattern("") && !Rules.validPattern("UX"))
+    var history = ""
+    for (key in "DUUUDD") history = Rules.nextPress(history, key, "UUDD")
+    check(history == "UUDD")
     println("Rules checks passed")
 }
