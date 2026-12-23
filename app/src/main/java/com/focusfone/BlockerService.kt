@@ -1,6 +1,12 @@
 package com.focusfone
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -8,6 +14,9 @@ import java.util.ArrayDeque
 
 class BlockerService : AccessibilityService() {
     companion object {
+        var connected: BlockerService? = null
+            private set
+
         const val PREFS_NAME = "focus_fone"
         const val DEBUG_ENABLED_KEY = "debug_enabled"
         private const val MAX_RECORDED_IDS = 200
@@ -20,21 +29,88 @@ class BlockerService : AccessibilityService() {
     private var lastHomeActionAt = 0L
     private var lastBlockedWindow = -1
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var requestedAt = 0L
+    private var deadline = 0L
+    private val expiry = Runnable { refreshAccess() }
+    private val clockChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != Intent.ACTION_SCREEN_ON) deadline = 0L
+            refreshAccess()
+        }
+    }
+
+    override fun onServiceConnected() {
+        if (connected !== this) {
+            registerReceiver(clockChanges, IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            })
+            connected = this
+        }
+        refreshAccess()
+    }
+
+    override fun onUnbind(intent: Intent): Boolean {
+        disconnect()
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        disconnect()
+        super.onDestroy()
+    }
+
+    private fun disconnect() {
+        if (connected !== this) return
+        connected = null
+        handler.removeCallbacks(expiry)
+        unregisterReceiver(clockChanges)
+        deadline = 0L
+    }
+
+    fun cancelAccess() {
+        deadline = 0L
+        refreshAccess()
+    }
+
+    fun requestAccess(end: Long): String {
+        val now = SystemClock.elapsedRealtime()
+        if (deadline > now) return "Access is already pending or active."
+        if (end - now <= Access.WAIT_MS) return "Too little time remains in this window."
+        requestedAt = now
+        deadline = end
+        refreshAccess()
+        return "Access starts in five minutes and ends when this window closes."
+    }
+
+    private fun refreshAccess() {
+        handler.removeCallbacks(expiry)
+        val left = deadline - SystemClock.elapsedRealtime()
+        if (left > 0) handler.postDelayed(expiry, left)
+        else inspectPlayer()
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val packageName = event.packageName?.toString() ?: return
         if (Rules.playerIds(packageName).isEmpty()) return
         inspectPlayer(packageName)
     }
 
-    private fun inspectPlayer(expectedPackage: String) {
+    private fun inspectPlayer(expectedPackage: String? = null) {
+        if (Access.allowed(SystemClock.elapsedRealtime(), requestedAt, deadline)) return
         val root = rootInActiveWindow ?: return
         try {
-            if (root.packageName?.toString() != expectedPackage) return
+            val packageName = root.packageName?.toString() ?: return
+            if (expectedPackage != null && packageName != expectedPackage) return
+            val ids = Rules.playerIds(packageName)
+            if (ids.isEmpty()) return
             val elapsed = SystemClock.elapsedRealtime() - lastHomeActionAt
             if (lastBlockedWindow == root.windowId && elapsed < BLOCK_DEBOUNCE_MS) return
 
-            if (preferences.getBoolean(DEBUG_ENABLED_KEY, false)) recordIds(expectedPackage, root)
-            val visible = Rules.playerIds(expectedPackage).any { id ->
+            if (preferences.getBoolean(DEBUG_ENABLED_KEY, false)) recordIds(packageName, root)
+            val visible = ids.any { id ->
                 val nodes = root.findAccessibilityNodeInfosByViewId(id)
                 try {
                     nodes.any { it.isVisibleToUser }

@@ -5,6 +5,7 @@ import java.security.SecureRandom
 import java.time.Duration
 import java.time.LocalTime
 import java.time.ZonedDateTime
+import java.time.format.DateTimeParseException
 import java.util.Base64
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -18,8 +19,11 @@ internal object Access {
         for (part in text.split(',')) {
             val match = interval.matchEntire(part.trim()) ?: return emptyList()
             val (a, b) = match.destructured
-            val start = LocalTime.parse(a)
-            val end = LocalTime.parse(b)
+            val (start, end) = try {
+                LocalTime.parse(a) to LocalTime.parse(b)
+            } catch (_: DateTimeParseException) {
+                return emptyList()
+            }
             val length = (end.toSecondOfDay() - start.toSecondOfDay() + 86400) % 86400
             if (length <= WAIT_MS / 1000) return emptyList()
             val window = start to end
@@ -32,11 +36,9 @@ internal object Access {
     private fun Pair<LocalTime, LocalTime>.covers(time: LocalTime) =
         if (first < second) time >= first && time < second else time >= first || time < second
 
-    fun valid(text: String) = try {
-        windows(text).isNotEmpty()
-    } catch (_: java.time.format.DateTimeParseException) {
-        false
-    }
+    fun valid(text: String) = windows(text).isNotEmpty()
+
+    fun allowed(now: Long, start: Long, end: Long) = now >= start + WAIT_MS && now < end
 
     fun remaining(text: String, now: ZonedDateTime): Long {
         val time = now.toLocalTime()

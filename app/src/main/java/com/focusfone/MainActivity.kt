@@ -3,6 +3,7 @@ package com.focusfone
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.InputType
 import android.view.View
@@ -12,6 +13,7 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.time.ZonedDateTime
 
 class MainActivity : Activity() {
     private lateinit var debugOutput: TextView
@@ -87,6 +89,10 @@ class MainActivity : Activity() {
             text = if (preferences.contains("verifier")) "A password is required to change windows."
                 else "Have your friend set the password when saving the first schedule."
         }
+        content.addView(Button(this).apply {
+            text = "Request access after five minutes"
+            setOnClickListener { requestAccess() }
+        })
         content.addView(status)
 
         content.addView(CheckBox(this).apply {
@@ -119,6 +125,11 @@ class MainActivity : Activity() {
         renderDebugIds()
     }
 
+    override fun onStop() {
+        password.text.clear()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         if (::debugOutput.isInitialized) renderDebugIds()
@@ -131,8 +142,39 @@ class MainActivity : Activity() {
             return
         }
         authenticate { verifier ->
+            if (windows.text.toString().trim() != schedule) {
+                status.text = "Windows changed. Save again."
+                return@authenticate
+            }
             preferences.edit().putString("windows", schedule).putString("verifier", verifier).apply()
+            BlockerService.connected?.cancelAccess()
             status.text = "Daily windows saved."
+        }
+    }
+
+    private fun requestAccess() {
+        val schedule = preferences.getString("windows", "").orEmpty()
+        if (!preferences.contains("verifier") || schedule.isEmpty()) {
+            status.text = "Save daily windows with your friend first."
+            return
+        }
+        if (windows.text.toString().trim() != schedule) {
+            status.text = "Save changes before requesting access."
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        val remaining = Access.remaining(schedule, ZonedDateTime.now())
+        if (remaining <= Access.WAIT_MS) {
+            status.text = "Request inside a window with more than five minutes left."
+            return
+        }
+        authenticate {
+            val left = Access.remaining(schedule, ZonedDateTime.now())
+            val end = minOf(now + remaining, SystemClock.elapsedRealtime() + left)
+            status.text = when {
+                preferences.getString("windows", null) != schedule -> "Schedule changed. Try again."
+                else -> BlockerService.connected?.requestAccess(end) ?: "Enable the accessibility service first."
+            }
         }
     }
 

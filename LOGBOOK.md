@@ -27,3 +27,9 @@
 - Issue: #6
 - Decisions locked in: Use Android platform cryptography off the UI thread and require the existing password to edit windows.
 - Open / follow-ups: Apply the delay and expiry to both players.
+
+### [FOCUS FONE] 2026-12-23 — Phase 2 / Step 2 — partial
+- What changed: Added password-authorized requests, the five-minute wait, expiry while watching, and standalone checks for timing, matching, and daily windows.
+- Issue: #6
+- Decisions locked in: Temporary access ends at the current window boundary. Service disconnection, a clock change, or a schedule edit cancels it.
+- Open / follow-ups: Document setup and check the final APK on the phone.
