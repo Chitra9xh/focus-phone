@@ -21,3 +21,9 @@
 - Issue: #5
 - Decisions locked in: For this project the assistant handles GitHub writes. Seven new commits are planned across #5 through #9. Keep the logbook local at the end.
 - Open / follow-ups: Implement protected access and documentation. Verify the final build and player IDs on the phone.
+
+### [FOCUS FONE] 2026-12-23 — Phase 2 / Step 1 — partial
+- What changed: Added daily window setup and password verification. The password is never saved as text.
+- Issue: #6
+- Decisions locked in: Use Android platform cryptography off the UI thread and require the existing password to edit windows.
+- Open / follow-ups: Apply the delay and expiry to both players.
