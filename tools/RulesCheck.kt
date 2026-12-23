@@ -2,14 +2,14 @@
 package com.focusfone
 
 fun main() {
-    check(Rules.blocks(Rules.YOUTUBE_PACKAGE, "com.google.android.youtube:id/reel_player_page_container"))
-    check(Rules.blocks(Rules.YOUTUBE_PACKAGE, "reel_recycler"))
-    check(Rules.blocks(Rules.INSTAGRAM_PACKAGE, "com.instagram.android:id/clips_viewer_view_pager"))
-
-    check(!Rules.blocks(Rules.YOUTUBE_PACKAGE, "com.instagram.android:id/clips_viewer_view_pager"))
-    check(!Rules.blocks(Rules.INSTAGRAM_PACKAGE, "com.google.android.youtube:id/reel_recycler"))
-    check(!Rules.blocks("com.facebook.katana", "com.facebook.katana:id/reel_player"))
-    check(!Rules.blocks(Rules.YOUTUBE_PACKAGE, null))
-
+    val shorts = Rules.playerIds("com.google.android.youtube")
+    val reels = Rules.playerIds("com.instagram.android")
+    check("com.google.android.youtube:id/reel_recycler" in shorts)
+    check("com.google.android.youtube:id/reel_player_page_container" in shorts)
+    check("com.instagram.android:id/clips_viewer_view_pager" in reels)
+    check(shorts.none { it in reels })
+    check("com.google.android.youtube:id/player_view" !in shorts)
+    check("com.instagram.android:id/feed_recycler_view" !in reels)
+    check(Rules.playerIds("com.facebook.katana").isEmpty())
     println("Rules checks passed")
 }

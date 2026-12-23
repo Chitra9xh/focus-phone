@@ -4,19 +4,15 @@ internal object Rules {
     const val YOUTUBE_PACKAGE = "com.google.android.youtube"
     const val INSTAGRAM_PACKAGE = "com.instagram.android"
 
-    private val blockingViewIds = mapOf(
-        YOUTUBE_PACKAGE to setOf(
-            "reel_player_page_container",
-            "reel_recycler"
+    private val players = mapOf(
+        YOUTUBE_PACKAGE to listOf(
+            "$YOUTUBE_PACKAGE:id/reel_recycler",
+            "$YOUTUBE_PACKAGE:id/reel_player_page_container"
         ),
-        INSTAGRAM_PACKAGE to setOf(
-            "clips_viewer_view_pager"
+        INSTAGRAM_PACKAGE to listOf(
+            "$INSTAGRAM_PACKAGE:id/clips_viewer_view_pager"
         )
     )
 
-    fun blocks(packageName: String, viewIdResourceName: String?): Boolean {
-        if (viewIdResourceName.isNullOrEmpty()) return false
-        val viewId = viewIdResourceName.substringAfterLast('/')
-        return blockingViewIds[packageName]?.contains(viewId) == true
-    }
+    fun playerIds(packageName: String) = players[packageName].orEmpty()
 }

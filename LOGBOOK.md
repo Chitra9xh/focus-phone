@@ -9,3 +9,15 @@
 - Issue: #3
 - Decisions locked in: Keep the three initial view-ID guesses provisional. Debug recording is limited to the last 200 unique IDs per target package. No additional apps, dependencies, or Phase 2/3 behavior.
 - Open / follow-ups: GitHub Actions debug APK build; collect real-device view IDs; tune Rules.kt; verify Shorts/Reels blocking and normal-feed behavior on a physical device.
+
+### [FOCUS FONE] 2026-12-23 — Phase 0 / Step 0 — blocked
+- What changed: Reviewed the proposed architecture and established the working procedure. No files changed.
+- Issue: None.
+- Decisions locked in: Focus Fone naming, Git-only repository access, user-managed GitHub writes, minimal GitHub text, existing stack, and four-phase scope.
+- Open / follow-ups: Await repository access, confirm unblock duration and window configuration, inspect existing code, and append this entry to `LOGBOOK.md` once accessible.
+
+### [FOCUS FONE] 2026-12-23 — Phase 1 / Step 1 — partial
+- What changed: Inspected all four branches, restored the issue link in PR #4, and limited blocking to visible players in the active app. Full node scans are debug-only.
+- Issue: #5
+- Decisions locked in: For this project the assistant handles GitHub writes. Seven new commits are planned across #5 through #9. Keep the logbook local at the end.
+- Open / follow-ups: Implement protected access and documentation. Verify the final build and player IDs on the phone.
