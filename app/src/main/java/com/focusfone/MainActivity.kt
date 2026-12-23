@@ -95,6 +95,31 @@ class MainActivity : Activity() {
         })
         content.addView(status)
 
+        content.addView(TextView(this).apply {
+            text = "Black screen exit pattern. U = volume up, D = volume down."
+            setPadding(0, dp(16), 0, 0)
+        })
+        val pattern = EditText(this).apply {
+            hint = "UUDD"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            setText(preferences.getString("volume_pattern", ""))
+        }
+        content.addView(pattern)
+        content.addView(Button(this).apply {
+            text = "Save volume pattern"
+            setOnClickListener {
+                val value = pattern.text.toString().trim().uppercase()
+                if (Access.validPattern(value)) {
+                    preferences.edit().putString("volume_pattern", value).apply()
+                    pattern.error = null
+                    pattern.setText(value)
+                    status.text = "Pattern saved. Add the Focus Fone widget to your home screen."
+                } else {
+                    pattern.error = "Use only U and D."
+                }
+            }
+        })
+
         content.addView(CheckBox(this).apply {
             text = "Record view IDs (debug)"
             isChecked = preferences.getBoolean(BlockerService.DEBUG_ENABLED_KEY, false)

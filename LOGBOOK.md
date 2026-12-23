@@ -39,3 +39,9 @@
 - Issue: #7
 - Decisions locked in: Keep the existing debug artifact and pinned toolchain.
 - Open / follow-ups: Specify quote behavior and finish the widget and volume pattern before final verification.
+
+### [FOCUS FONE] 2026-12-23 — Phase 3 / Step 1 — partial
+- What changed: Added the black-screen widget, a configurable volume pattern, and a recovery path when the display turns off. Published five of seven planned commits on review branches.
+- Issue: #9
+- Decisions locked in: Volume key filtering is active only while the overlay is visible. The widget was implemented before the quote.
+- Open / follow-ups: Specify quote behavior for #8, verify CI and the phone build, then keep the logbook local.

@@ -12,6 +12,10 @@ import javax.crypto.spec.PBEKeySpec
 
 internal object Access {
     const val WAIT_MS = 5 * 60_000L
+    fun validPattern(pattern: String) = pattern.isNotEmpty() && pattern.all { it == 'U' || it == 'D' }
+
+    fun nextPress(history: String, key: Char, pattern: String) = (history + key).takeLast(pattern.length)
+
     private val interval = Regex("""(\d\d:\d\d)-(\d\d:\d\d)""")
 
     private fun windows(text: String): List<Pair<LocalTime, LocalTime>> {

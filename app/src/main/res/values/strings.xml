@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_service_description">Detects YouTube Shorts and Instagram Reels player screens and returns to Home.</string>
+    <string name="accessibility_service_description">Detects YouTube Shorts and Instagram Reels player screens and returns to Home. Black-screen mode uses the volume keys to exit.</string>
 </resources>

@@ -1,13 +1,18 @@
 package com.focusfone
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.ArrayDeque
@@ -33,8 +38,15 @@ class BlockerService : AccessibilityService() {
     private var requestedAt = 0L
     private var deadline = 0L
     private val expiry = Runnable { refreshAccess() }
+    private var blackScreen: View? = null
+    private var pattern = ""
+    private var presses = ""
     private val clockChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                hideBlackScreen()
+                return
+            }
             if (intent.action != Intent.ACTION_SCREEN_ON) deadline = 0L
             refreshAccess()
         }
@@ -44,6 +56,7 @@ class BlockerService : AccessibilityService() {
         if (connected !== this) {
             registerReceiver(clockChanges, IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             })
@@ -64,10 +77,64 @@ class BlockerService : AccessibilityService() {
 
     private fun disconnect() {
         if (connected !== this) return
+        hideBlackScreen()
         connected = null
         handler.removeCallbacks(expiry)
         unregisterReceiver(clockChanges)
         deadline = 0L
+    }
+
+    fun showBlackScreen(): Boolean {
+        if (blackScreen != null) return true
+        pattern = preferences.getString("volume_pattern", "").orEmpty()
+        if (!Access.validPattern(pattern)) return false
+        val info = serviceInfo ?: return false
+        val view = View(this).apply {
+            setBackgroundColor(Color.BLACK)
+            isClickable = true
+            contentDescription = "Black screen. Enter your volume pattern to exit."
+        }
+        val params = WindowManager.LayoutParams().apply {
+            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            width = WindowManager.LayoutParams.MATCH_PARENT
+            height = WindowManager.LayoutParams.MATCH_PARENT
+        }
+        val manager = getSystemService(WINDOW_SERVICE) as WindowManager
+        try {
+            manager.addView(view, params)
+        } catch (_: WindowManager.BadTokenException) {
+            return false
+        }
+        blackScreen = view
+        presses = ""
+        info.flags = info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+        setServiceInfo(info)
+        return true
+    }
+
+    private fun hideBlackScreen() {
+        val view = blackScreen ?: return
+        blackScreen = null
+        (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
+        val info = serviceInfo ?: return
+        info.flags = info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS.inv()
+        setServiceInfo(info)
+    }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (blackScreen == null) return false
+        val key = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> 'U'
+            KeyEvent.KEYCODE_VOLUME_DOWN -> 'D'
+            else -> return false
+        }
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+            presses = Access.nextPress(presses, key, pattern)
+            if (presses == pattern) hideBlackScreen()
+        }
+        return true
     }
 
     fun cancelAccess() {
