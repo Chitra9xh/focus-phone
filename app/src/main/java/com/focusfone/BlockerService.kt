@@ -1,15 +1,23 @@
 package com.focusfone
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
 import java.util.ArrayDeque
 
 class BlockerService : AccessibilityService() {
@@ -33,8 +41,16 @@ class BlockerService : AccessibilityService() {
     private var requestedAt = 0L
     private var deadline = 0L
     private val expiry = Runnable { refreshAccess() }
+    private var blackScreen: View? = null
+    private val dismissQuote = Runnable { hideBlackScreen() }
+    private var pattern = ""
+    private var presses = ""
     private val clockChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                hideBlackScreen()
+                return
+            }
             if (intent.action != Intent.ACTION_SCREEN_ON) deadline = 0L
             refreshAccess()
         }
@@ -44,6 +60,7 @@ class BlockerService : AccessibilityService() {
         if (connected !== this) {
             registerReceiver(clockChanges, IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             })
@@ -64,6 +81,7 @@ class BlockerService : AccessibilityService() {
 
     private fun disconnect() {
         if (connected !== this) return
+        hideBlackScreen()
         connected = null
         handler.removeCallbacks(expiry)
         unregisterReceiver(clockChanges)
@@ -90,6 +108,83 @@ class BlockerService : AccessibilityService() {
         val left = deadline - SystemClock.elapsedRealtime()
         if (left > 0) handler.postDelayed(expiry, left)
         else inspectPlayer()
+    }
+
+    private fun showQuote() {
+        if (blackScreen != null) return
+        val quote = preferences.getString("quote", "").orEmpty()
+        if (quote.isBlank()) return
+        val view = TextView(this).apply {
+            text = quote
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            val margin = (32 * resources.displayMetrics.density).toInt()
+            setPadding(margin, margin, margin, margin)
+            setAutoSizeTextTypeUniformWithConfiguration(12, 28, 1, TypedValue.COMPLEX_UNIT_SP)
+        }
+        if (showOverlay(view)) view.postDelayed(dismissQuote, 5_000L)
+    }
+
+    fun showBlackScreen(): Boolean {
+        if (blackScreen != null) return true
+        val configured = preferences.getString("volume_pattern", "").orEmpty()
+        if (!Rules.validPattern(configured)) return false
+        val info = serviceInfo ?: return false
+        val view = View(this).apply {
+            contentDescription = "Black screen. Enter your volume pattern to exit."
+        }
+        if (!showOverlay(view)) return false
+        pattern = configured
+        presses = ""
+        info.flags = info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+        setServiceInfo(info)
+        return true
+    }
+
+    private fun showOverlay(view: View): Boolean {
+        view.setBackgroundColor(Color.BLACK)
+        view.isClickable = true
+        val params = WindowManager.LayoutParams().apply {
+            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            width = WindowManager.LayoutParams.MATCH_PARENT
+            height = WindowManager.LayoutParams.MATCH_PARENT
+        }
+        val manager = getSystemService(WINDOW_SERVICE) as WindowManager
+        try {
+            manager.addView(view, params)
+        } catch (_: WindowManager.BadTokenException) {
+            return false
+        }
+        blackScreen = view
+        return true
+    }
+
+    private fun hideBlackScreen() {
+        val view = blackScreen ?: return
+        blackScreen = null
+        view.removeCallbacks(dismissQuote)
+        (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
+        if (pattern.isEmpty()) return
+        pattern = ""
+        val info = serviceInfo ?: return
+        info.flags = info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS.inv()
+        setServiceInfo(info)
+    }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (pattern.isEmpty()) return false
+        val key = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> 'U'
+            KeyEvent.KEYCODE_VOLUME_DOWN -> 'D'
+            else -> return false
+        }
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+            presses = Rules.nextPress(presses, key, pattern)
+            if (presses == pattern) hideBlackScreen()
+        }
+        return true
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -121,6 +216,7 @@ class BlockerService : AccessibilityService() {
             if (visible && performGlobalAction(GLOBAL_ACTION_HOME)) {
                 lastBlockedWindow = root.windowId
                 lastHomeActionAt = SystemClock.elapsedRealtime()
+                showQuote()
             }
         } finally {
             root.recycle()

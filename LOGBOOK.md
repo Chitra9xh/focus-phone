@@ -33,3 +33,19 @@
 - Issue: #6
 - Decisions locked in: Temporary access ends at the current window boundary. Service disconnection, a clock change, or a schedule edit cancels it.
 - Open / follow-ups: Document setup and check the final APK on the phone.
+- What changed: Separated standalone setup documentation from the original friend-enabled drafts. The earlier blocker-only build passed Actions.
+- Issue: #7
+- Decisions locked in: The standalone version includes blocking, the quote, and the widget. Passwords, daily windows, a five-minute delay, and configurable session length belong on a separate branch.
+- Open / follow-ups: Bring the widget and quote into the standalone build and verify that APK.
+
+### [FOCUS FONE] 2026-12-23 — Phase 3 / Step 1 — partial
+- What changed: Moved the widget and volume pattern onto the standalone branch without password or scheduling code.
+- Issue: #9
+- Decisions locked in: Volume filtering runs only while the widget cover is active. Turning the screen off clears the cover as a recovery measure.
+- Open / follow-ups: Add the five-second centered quote and verify the standalone APK.
+
+### [FOCUS FONE] 2026-12-23 — Phase 3 / Step 2 — partial
+- What changed: Added a centered white quote on black for five seconds after Home. Saving an empty quote turns the overlay off.
+- Issue: #8
+- Decisions locked in: The quote uses the existing accessibility overlay and leaves volume keys alone. The standalone build contains no friend controls.
+- Open / follow-ups: Verify the standalone APK on the phone and finish the friend branch separately.

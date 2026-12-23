@@ -30,5 +30,10 @@ fun main() {
     val verifier = Access.create("example".toCharArray())
     check(Access.matches("example".toCharArray(), verifier))
     check(!Access.matches("wrong".toCharArray(), verifier))
+    check(Rules.validPattern("UUDD"))
+    check(!Rules.validPattern("") && !Rules.validPattern("UX"))
+    var history = ""
+    for (key in "DUUUDD") history = Rules.nextPress(history, key, "UUDD")
+    check(history == "UUDD")
     println("Rules checks passed")
 }
