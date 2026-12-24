@@ -14,6 +14,16 @@ You can disable the service or uninstall the app at any time. That choice is you
 
 Debug builds from different machines or CI runs may have different signing keys. Android can reject an update with a different signature. Uninstalling first erases your setup.
 
+## Friend-approved access
+
+This branch adds temporary access to the standalone app. Set daily windows in local 24-hour time, such as `12:00-12:30, 23:30-00:15`. Each window must last longer than five minutes. Windows cannot overlap. Choose a session length in whole minutes.
+
+Ask your friend to enter a password and tap **Save windows and session length**. The app keeps a random salt and a password hash on the phone. The same password is required to change these settings or request access.
+
+During a window, ask your friend to enter the password and tap **Request access after five minutes**. Both players stay blocked for five minutes. Access ends when the session or window ends, whichever comes first. With a 10-minute session in the first example, requesting at 12:10 allows access from 12:15 to 12:25. Requesting at 12:20 allows access from 12:25 to 12:30. Requests with five minutes or less remaining are rejected.
+
+Saving a schedule, changing the clock or time zone, or disconnecting the service cancels temporary access. Reconnecting starts with blocking enabled. Clearing app data resets setup. There is no password recovery.
+
 ## Quote
 
 Enter a quote and tap **Save quote**. When a player is blocked, Focus Fone sends you Home immediately and displays the quote in the center of a black screen for five seconds. Save an empty quote to turn this off.

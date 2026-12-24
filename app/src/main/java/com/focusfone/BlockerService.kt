@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
@@ -35,22 +37,36 @@ class BlockerService : AccessibilityService() {
     private var lastHomeActionAt = 0L
     private var lastBlockedWindow = -1
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var requestedAt = 0L
+    private var deadline = 0L
+    private val expiry = Runnable { refreshAccess() }
     private var blackScreen: View? = null
     private val dismissQuote = Runnable { hideBlackScreen() }
     private var pattern = ""
     private var presses = ""
-    private val screenOff = object : BroadcastReceiver() {
+    private val clockChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            hideBlackScreen()
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                hideBlackScreen()
+                return
+            }
+            if (intent.action != Intent.ACTION_SCREEN_ON) deadline = 0L
+            refreshAccess()
         }
     }
 
     override fun onServiceConnected() {
         if (connected !== this) {
-            registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+            registerReceiver(clockChanges, IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            })
             connected = this
         }
-        inspectPlayer()
+        refreshAccess()
     }
 
     override fun onUnbind(intent: Intent): Boolean {
@@ -67,7 +83,31 @@ class BlockerService : AccessibilityService() {
         if (connected !== this) return
         hideBlackScreen()
         connected = null
-        unregisterReceiver(screenOff)
+        handler.removeCallbacks(expiry)
+        unregisterReceiver(clockChanges)
+        deadline = 0L
+    }
+
+    fun cancelAccess() {
+        deadline = 0L
+        refreshAccess()
+    }
+
+    fun requestAccess(end: Long, minutes: Int): String {
+        val now = SystemClock.elapsedRealtime()
+        if (deadline > now) return "Access is already pending or active."
+        if (end - now <= Access.WAIT_MS) return "Too little time remains in this window."
+        requestedAt = now
+        deadline = Access.sessionEnd(now, end, minutes)
+        refreshAccess()
+        return "Access starts in five minutes and lasts up to $minutes minutes, within this window."
+    }
+
+    private fun refreshAccess() {
+        handler.removeCallbacks(expiry)
+        val left = deadline - SystemClock.elapsedRealtime()
+        if (left > 0) handler.postDelayed(expiry, left)
+        else inspectPlayer()
     }
 
     private fun showQuote() {
@@ -154,6 +194,7 @@ class BlockerService : AccessibilityService() {
     }
 
     private fun inspectPlayer(expectedPackage: String? = null) {
+        if (Access.allowed(SystemClock.elapsedRealtime(), requestedAt, deadline)) return
         val root = rootInActiveWindow ?: return
         try {
             val packageName = root.packageName?.toString() ?: return
