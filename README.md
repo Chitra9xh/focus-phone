@@ -2,17 +2,22 @@
 
 Focus Fone sends you Home when it detects the YouTube Shorts or Instagram Reels player. Regular videos, feeds, and messages stay accessible. It runs locally on Android 8.0 or newer and needs no account or internet permission.
 
+## Download the APK
+
+- [Focus-Fone.apk](https://github.com/Chitra9xh/focus-phone/releases/download/v0.1.0/Focus-Fone.apk) — Standalone blocker with quotes and a black-screen widget.
+- [Focus-Fone-friend.apk](https://github.com/Chitra9xh/focus-phone/releases/download/v0.1.0/Focus-Fone-friend.apk) — Adds password-protected, timed access.
+
+[Version 0.1.0](https://github.com/Chitra9xh/focus-phone/releases/tag/v0.1.0) is a debug prerelease. Install one version at a time. Switching versions requires uninstalling the previous one, which clears your settings.
+
 ## Install the APK
 
-1. Sign in to GitHub and open [Build debug APK](https://github.com/Chitra9xh/focus-phone/actions/workflows/build.yml).
-2. Open the successful run for the branch you want. Download `focusfone-debug-apk` under Artifacts.
-3. Extract the ZIP on your phone. Open `app-debug.apk` and allow installation from that source if prompted. Turn that permission off again after installation.
-4. Open Focus Fone. On Android 13+, go to **App info → ⋮ → Allow restricted settings** before enabling the service if Android restricts sideloaded apps. If the menu item is missing, try enabling the service first, dismiss the restriction notice, and return to App info.
-5. Tap **Open Accessibility settings** and enable **Focus Fone blocker**. Accessibility access lets a service inspect screen content and perform actions. Enable it only for a build you trust.
+1. Download one APK above. Open it on your phone and allow installation from that source if prompted. Turn that permission off again after installation.
+2. Open Focus Fone. On Android 13+, if Android restricts accessibility, go to **App info → ⋮ → Allow restricted settings**. If the option is missing, try enabling the service first, dismiss the notice, and return to App info.
+3. Tap **Open Accessibility settings** and enable **Focus Fone blocker**. Accessibility access lets a service inspect screen content and perform actions. Enable it only for a build you trust.
 
 You can disable the service or uninstall the app at any time. That choice is yours. Focus Fone has no tamper protection.
 
-Debug builds from different machines or CI runs may have different signing keys. Android can reject an update with a different signature. Uninstalling first erases your setup.
+For a development build, sign in to GitHub, open [Build debug APK](https://github.com/Chitra9xh/focus-phone/actions/workflows/build.yml), select a successful run, and download `focusfone-debug-apk` under Artifacts. Extract `app-debug.apk` from the ZIP. Different CI runs can use different signing keys.
 
 ## Quote
 
