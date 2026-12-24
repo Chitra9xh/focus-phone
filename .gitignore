@@ -9,3 +9,5 @@ captures/
 *.apk
 .DS_Store
 local/
+
+/LOGBOOK.md

@@ -14,6 +14,10 @@ You can disable the service or uninstall the app at any time. That choice is you
 
 Debug builds from different machines or CI runs may have different signing keys. Android can reject an update with a different signature. Uninstalling first erases your setup.
 
+## Quote
+
+Enter a quote and tap **Save quote**. When a player is blocked, Focus Fone sends you Home immediately and displays the quote in the center of a black screen for five seconds. Save an empty quote to turn this off.
+
 ## Black screen
 
 Save a volume pattern in Focus Fone. For example, `UUDD` means press and release volume up twice, then volume down twice. Add **Focus Fone black screen** from your launcher’s widget picker. Tap the widget to cover the screen. Enter your pattern to exit. Volume buttons work normally again after exit.
