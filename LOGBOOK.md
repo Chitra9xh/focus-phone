@@ -21,3 +21,9 @@
 - Issue: #5
 - Decisions locked in: For this project the assistant handles GitHub writes. Seven new commits are planned across #5 through #9. Keep the logbook local at the end.
 - Open / follow-ups: Implement protected access and documentation. Verify the final build and player IDs on the phone.
+
+### [FOCUS FONE] 2026-12-23 — Phase 2 / Step 1 — partial
+- What changed: Separated standalone setup documentation from the original friend-enabled drafts. The earlier blocker-only build passed Actions.
+- Issue: #7
+- Decisions locked in: The standalone version includes blocking, the quote, and the widget. Passwords, daily windows, a five-minute delay, and configurable session length belong on a separate branch.
+- Open / follow-ups: Bring the widget and quote into the standalone build and verify that APK.
