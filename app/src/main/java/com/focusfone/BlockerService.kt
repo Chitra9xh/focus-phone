@@ -1,13 +1,25 @@
 package com.focusfone
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Color
 import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.util.ArrayDeque
 
 class BlockerService : AccessibilityService() {
     companion object {
+        var connected: BlockerService? = null
+            private set
+
         const val PREFS_NAME = "focus_fone"
         const val DEBUG_ENABLED_KEY = "debug_enabled"
         private const val MAX_RECORDED_IDS = 200
@@ -20,21 +32,111 @@ class BlockerService : AccessibilityService() {
     private var lastHomeActionAt = 0L
     private var lastBlockedWindow = -1
 
+    private var blackScreen: View? = null
+    private var pattern = ""
+    private var presses = ""
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            hideBlackScreen()
+        }
+    }
+
+    override fun onServiceConnected() {
+        if (connected !== this) {
+            registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+            connected = this
+        }
+        inspectPlayer()
+    }
+
+    override fun onUnbind(intent: Intent): Boolean {
+        disconnect()
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        disconnect()
+        super.onDestroy()
+    }
+
+    private fun disconnect() {
+        if (connected !== this) return
+        hideBlackScreen()
+        connected = null
+        unregisterReceiver(screenOff)
+    }
+
+    fun showBlackScreen(): Boolean {
+        if (blackScreen != null) return true
+        pattern = preferences.getString("volume_pattern", "").orEmpty()
+        if (!Rules.validPattern(pattern)) return false
+        val info = serviceInfo ?: return false
+        val view = View(this).apply {
+            setBackgroundColor(Color.BLACK)
+            isClickable = true
+            contentDescription = "Black screen. Enter your volume pattern to exit."
+        }
+        val params = WindowManager.LayoutParams().apply {
+            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            width = WindowManager.LayoutParams.MATCH_PARENT
+            height = WindowManager.LayoutParams.MATCH_PARENT
+        }
+        val manager = getSystemService(WINDOW_SERVICE) as WindowManager
+        try {
+            manager.addView(view, params)
+        } catch (_: WindowManager.BadTokenException) {
+            return false
+        }
+        blackScreen = view
+        presses = ""
+        info.flags = info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+        setServiceInfo(info)
+        return true
+    }
+
+    private fun hideBlackScreen() {
+        val view = blackScreen ?: return
+        blackScreen = null
+        (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(view)
+        val info = serviceInfo ?: return
+        info.flags = info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS.inv()
+        setServiceInfo(info)
+    }
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (blackScreen == null) return false
+        val key = when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> 'U'
+            KeyEvent.KEYCODE_VOLUME_DOWN -> 'D'
+            else -> return false
+        }
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+            presses = Rules.nextPress(presses, key, pattern)
+            if (presses == pattern) hideBlackScreen()
+        }
+        return true
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val packageName = event.packageName?.toString() ?: return
         if (Rules.playerIds(packageName).isEmpty()) return
         inspectPlayer(packageName)
     }
 
-    private fun inspectPlayer(expectedPackage: String) {
+    private fun inspectPlayer(expectedPackage: String? = null) {
         val root = rootInActiveWindow ?: return
         try {
-            if (root.packageName?.toString() != expectedPackage) return
+            val packageName = root.packageName?.toString() ?: return
+            if (expectedPackage != null && packageName != expectedPackage) return
+            val ids = Rules.playerIds(packageName)
+            if (ids.isEmpty()) return
             val elapsed = SystemClock.elapsedRealtime() - lastHomeActionAt
             if (lastBlockedWindow == root.windowId && elapsed < BLOCK_DEBOUNCE_MS) return
 
-            if (preferences.getBoolean(DEBUG_ENABLED_KEY, false)) recordIds(expectedPackage, root)
-            val visible = Rules.playerIds(expectedPackage).any { id ->
+            if (preferences.getBoolean(DEBUG_ENABLED_KEY, false)) recordIds(packageName, root)
+            val visible = ids.any { id ->
                 val nodes = root.findAccessibilityNodeInfosByViewId(id)
                 try {
                     nodes.any { it.isVisibleToUser }
