@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.graphics.Color
 import android.os.SystemClock
 import android.util.TypedValue
@@ -18,6 +19,7 @@ import java.util.ArrayDeque
 class BlockerService : AccessibilityService() {
     companion object {
         const val PREFS_NAME = "focus_fone"
+        const val CONSENT_KEY = "accessibility_consent_v1"
         const val DEBUG_ENABLED_KEY = "debug_enabled"
         private const val MAX_RECORDED_IDS = 200
         private const val BLOCK_DEBOUNCE_MS = 1_000L
@@ -26,6 +28,15 @@ class BlockerService : AccessibilityService() {
     }
 
     private val preferences by lazy { getSharedPreferences(PREFS_NAME, MODE_PRIVATE) }
+    private val consentListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if ((key == CONSENT_KEY || key == null) && !hasConsent()) {
+            disconnect()
+            disableSelf()
+        }
+    }
+
+    private fun hasConsent() = preferences.getBoolean(CONSENT_KEY, false)
+
     private var lastHomeActionAt = 0L
     private var lastBlockedWindow = -1
 
@@ -39,6 +50,12 @@ class BlockerService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
+        // Android can bind the service directly, including after an app update.
+        if (!hasConsent()) {
+            disableSelf()
+            return
+        }
+        preferences.registerOnSharedPreferenceChangeListener(consentListener)
         if (!screenOffRegistered) {
             registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
             screenOffRegistered = true
@@ -57,6 +74,7 @@ class BlockerService : AccessibilityService() {
     }
 
     private fun disconnect() {
+        preferences.unregisterOnSharedPreferenceChangeListener(consentListener)
         hideQuote()
         if (screenOffRegistered) {
             unregisterReceiver(screenOff)
@@ -103,6 +121,7 @@ class BlockerService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (!hasConsent()) return
         val packageName = event.packageName?.toString() ?: return
         if (Rules.playerIds(packageName).isEmpty()) return
         inspectPlayer(packageName)

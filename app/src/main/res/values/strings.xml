@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="accessibility_service_description">Detects YouTube Shorts and Instagram Reels, returns you to Home and optionally shows your saved quote.</string>
+    <string name="accessibility_disclosure">Focus Fone uses Android Accessibility to inspect screen layouts in YouTube and Instagram. This access can expose personal information on screen. The blocker checks app names, interface IDs and visibility to identify Shorts and Reels. It sends you Home and can display your saved quote.\n\nYour quote and settings stay on this device. Optional debugging stores up to 200 interface IDs per app locally. Focus Fone never saves messages or captions. It sends no data off this device.\n\nYou can decline or withdraw consent here to stop blocking and clear recorded IDs. You can also turn off Focus Fone blocker in Android Accessibility settings.</string>
+    <string name="consent_required">Blocking is off until you agree and enable Focus Fone blocker in Android settings.</string>
+    <string name="consent_given">Consent saved. Android also requires Focus Fone blocker to be enabled in Accessibility settings.</string>
+    <string name="agree_and_open">Agree and open Accessibility settings</string>
+    <string name="open_settings">Open Accessibility settings</string>
+    <string name="decline">Decline</string>
+    <string name="withdraw_consent">Withdraw consent</string>
+    <string name="consent_declined">Blocking is off. Recorded IDs cleared.</string>
+    <string name="settings_unavailable">Open Settings, then Accessibility, and look for Focus Fone blocker.</string>
 </resources>

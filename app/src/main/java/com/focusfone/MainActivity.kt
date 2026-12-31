@@ -1,18 +1,24 @@
 package com.focusfone
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
-import android.widget.EditText
+import android.view.View
 import android.widget.Button
-import android.widget.Toast
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
+    private lateinit var consentStatus: TextView
+    private lateinit var allowAccess: Button
+    private lateinit var declineAccess: Button
+    private lateinit var debugToggle: CheckBox
     private lateinit var debugOutput: TextView
 
     private val preferences by lazy {
@@ -38,24 +44,42 @@ class MainActivity : Activity() {
             setPadding(0, dp(12), 0, dp(16))
         })
 
-        content.addView(Button(this).apply {
-            text = "Open Accessibility settings"
+        content.addView(TextView(this).apply {
+            setText(R.string.accessibility_disclosure)
+            textSize = 16f
+        })
+        consentStatus = TextView(this).apply {
+            setPadding(0, dp(12), 0, dp(8))
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        content.addView(consentStatus)
+        allowAccess = Button(this).apply {
             setOnClickListener {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                if (!hasConsent()) {
+                    // Recording requires a separate opt-in, including on upgrades.
+                    preferences.edit()
+                        .putBoolean(BlockerService.CONSENT_KEY, true)
+                        .putBoolean(BlockerService.DEBUG_ENABLED_KEY, false)
+                        .apply()
+                    renderConsent()
+                }
+                openAccessibilitySettings()
             }
-        })
-
-        content.addView(TextView(this).apply {
-            text = "Disabling the accessibility service or uninstalling the app is your responsibility. No tamper protection exists."
-            textSize = 14f
-            setPadding(0, dp(16), 0, dp(8))
-        })
-
-        content.addView(TextView(this).apply {
-            text = "Android 13+: for a sideloaded app, open App info → ⋮ → Allow restricted settings before enabling the service."
-            textSize = 14f
-            setPadding(0, dp(8), 0, dp(16))
-        })
+        }
+        content.addView(allowAccess)
+        declineAccess = Button(this).apply {
+            setOnClickListener {
+                preferences.edit()
+                    .remove(BlockerService.CONSENT_KEY)
+                    .remove(BlockerService.DEBUG_ENABLED_KEY)
+                    .remove(BlockerService.viewIdsKey(Rules.YOUTUBE_PACKAGE))
+                    .remove(BlockerService.viewIdsKey(Rules.INSTAGRAM_PACKAGE))
+                    .apply()
+                renderConsent()
+                Toast.makeText(this@MainActivity, R.string.consent_declined, Toast.LENGTH_SHORT).show()
+            }
+        }
+        content.addView(declineAccess)
 
         val quote = EditText(this).apply {
             hint = "Optional quote after blocking"
@@ -72,16 +96,17 @@ class MainActivity : Activity() {
             }
         })
 
-        content.addView(CheckBox(this).apply {
+        debugToggle = CheckBox(this).apply {
             text = "Record view IDs (debug)"
-            isChecked = preferences.getBoolean(BlockerService.DEBUG_ENABLED_KEY, false)
-            setOnCheckedChangeListener { _, enabled ->
+            setOnClickListener {
+                if (!hasConsent()) return@setOnClickListener
                 preferences.edit()
-                    .putBoolean(BlockerService.DEBUG_ENABLED_KEY, enabled)
+                    .putBoolean(BlockerService.DEBUG_ENABLED_KEY, isChecked)
                     .apply()
                 renderDebugIds()
             }
-        })
+        }
+        content.addView(debugToggle)
 
         content.addView(TextView(this).apply {
             text = "Recorded view IDs (last 200 unique IDs per app):"
@@ -99,15 +124,40 @@ class MainActivity : Activity() {
             fitsSystemWindows = true
             addView(content)
         })
-        renderDebugIds()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::debugOutput.isInitialized) renderDebugIds()
+        renderConsent()
+    }
+
+    private fun hasConsent() = preferences.getBoolean(BlockerService.CONSENT_KEY, false)
+
+    private fun renderConsent() {
+        val agreed = hasConsent()
+        consentStatus.setText(if (agreed) R.string.consent_given else R.string.consent_required)
+        allowAccess.setText(if (agreed) R.string.open_settings else R.string.agree_and_open)
+        declineAccess.setText(if (agreed) R.string.withdraw_consent else R.string.decline)
+        debugToggle.isEnabled = agreed
+        debugToggle.isChecked = agreed && preferences.getBoolean(BlockerService.DEBUG_ENABLED_KEY, false)
+        renderDebugIds()
+    }
+
+    private fun openAccessibilitySettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            consentStatus.setText(R.string.settings_unavailable)
+        } catch (_: SecurityException) {
+            consentStatus.setText(R.string.settings_unavailable)
+        }
     }
 
     private fun renderDebugIds() {
+        if (!hasConsent()) {
+            debugOutput.text = ""
+            return
+        }
         val youtubeIds = preferences.getString(BlockerService.viewIdsKey(Rules.YOUTUBE_PACKAGE), "")
             .orEmpty()
         val instagramIds = preferences.getString(BlockerService.viewIdsKey(Rules.INSTAGRAM_PACKAGE), "")
