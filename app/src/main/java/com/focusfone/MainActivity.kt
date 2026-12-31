@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
 import android.widget.EditText
 import android.widget.Button
 import android.widget.Toast
@@ -70,31 +69,6 @@ class MainActivity : Activity() {
                 preferences.edit().putString("quote", value).apply()
                 val message = if (value.isEmpty()) "Quote off" else "Quote saved"
                 Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
-            }
-        })
-
-        content.addView(TextView(this).apply {
-            text = "Black screen exit pattern. U = volume up, D = volume down."
-            setPadding(0, dp(16), 0, 0)
-        })
-        val pattern = EditText(this).apply {
-            hint = "UUDD"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-            setText(preferences.getString("volume_pattern", ""))
-        }
-        content.addView(pattern)
-        content.addView(Button(this).apply {
-            text = "Save volume pattern"
-            setOnClickListener {
-                val value = pattern.text.toString().trim().uppercase()
-                if (Rules.validPattern(value)) {
-                    preferences.edit().putString("volume_pattern", value).apply()
-                    pattern.error = null
-                    pattern.setText(value)
-                    Toast.makeText(this@MainActivity, "Pattern saved", Toast.LENGTH_SHORT).show()
-                } else {
-                    pattern.error = "Use only U and D."
-                }
             }
         })
 

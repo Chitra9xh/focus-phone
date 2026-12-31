@@ -2,16 +2,11 @@
 
 Focus Fone sends you Home when it detects the YouTube Shorts or Instagram Reels player. Regular videos, feeds, and messages stay accessible. It runs locally on Android 8.0 or newer and needs no account or internet permission.
 
-## Download the APK
-
-- [Focus-Fone.apk](https://github.com/Chitra9xh/focus-phone/releases/download/v0.1.0/Focus-Fone.apk) — Standalone blocker with quotes and a black-screen widget.
-- [Focus-Fone-friend.apk](https://github.com/Chitra9xh/focus-phone/releases/download/v0.1.0/Focus-Fone-friend.apk) — Adds password-protected, timed access.
-
-[Version 0.1.0](https://github.com/Chitra9xh/focus-phone/releases/tag/v0.1.0) is a debug prerelease. Install one version at a time. Switching versions requires uninstalling the previous one, which clears your settings.
-
 ## Install the APK
 
-1. Download one APK above. Open it on your phone and allow installation from that source if prompted. Turn that permission off again after installation.
+The published [Focus-Fone.apk](https://github.com/Chitra9xh/focus-phone/releases/download/v0.1.0/Focus-Fone.apk) is an older debug prerelease (v0.1.0). For the current code, use a development build from this branch or build it in Android Studio.
+
+1. Open the APK on your phone and allow installation from that source if prompted. Turn that permission off again after installation.
 2. Open Focus Fone. On Android 13+, if Android restricts accessibility, go to **App info → ⋮ → Allow restricted settings**. If the option is missing, try enabling the service first, dismiss the notice, and return to App info.
 3. Tap **Open Accessibility settings** and enable **Focus Fone blocker**. Accessibility access lets a service inspect screen content and perform actions. Enable it only for a build you trust.
 
@@ -22,12 +17,6 @@ For a development build, sign in to GitHub, open [Build debug APK](https://githu
 ## Quote
 
 Enter a quote and tap **Save quote**. When a player is blocked, Focus Fone sends you Home immediately and displays the quote in the center of a black screen for five seconds. Save an empty quote to turn this off.
-
-## Black screen
-
-Save a volume pattern in Focus Fone. For example, `UUDD` means press and release volume up twice, then volume down twice. Add **Focus Fone black screen** from your launcher’s widget picker. Tap the widget to cover the screen. Enter your pattern to exit. Volume buttons work normally again after exit.
-
-The overlay is a visual cover, not a device lock. Android can reserve some keys for other services. If your pattern does not work, turn the display off using the power button to clear the overlay. Disabling the service also clears it.
 
 ## If a player is missed
 
