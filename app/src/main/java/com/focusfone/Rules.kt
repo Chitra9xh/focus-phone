@@ -15,8 +15,4 @@ internal object Rules {
     )
 
     fun playerIds(packageName: String) = players[packageName].orEmpty()
-
-    fun validPattern(pattern: String) = pattern.isNotEmpty() && pattern.all { it == 'U' || it == 'D' }
-
-    fun nextPress(history: String, key: Char, pattern: String) = (history + key).takeLast(pattern.length)
 }

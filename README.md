@@ -1,43 +1,45 @@
 # Focus Fone
 
-Focus Fone sends you Home when it detects the YouTube Shorts or Instagram Reels player. Regular videos, feeds, and messages stay accessible. It runs locally on Android 8.0 or newer and needs no account or internet permission.
+Opens a YouTube Short or Instagram Reel? Focus Fone sends you Home. Regular videos, your feed and messages still work.
 
-## Download the APK
+Android 8.0+. No account, no internet permission.
 
-- [Focus-Fone.apk](https://github.com/Chitra9xh/focus-phone/releases/download/v0.1.0/Focus-Fone.apk) — Standalone blocker with quotes and a black-screen widget.
-- [Focus-Fone-friend.apk](https://github.com/Chitra9xh/focus-phone/releases/download/v0.1.0/Focus-Fone-friend.apk) — Adds password-protected, timed access.
+## Setup
 
-[Version 0.1.0](https://github.com/Chitra9xh/focus-phone/releases/tag/v0.1.0) is a debug prerelease. Install one version at a time. Switching versions requires uninstalling the previous one, which clears your settings.
+The v0.1.0 APK is outdated, so [run the app from Android Studio](https://developer.android.com/studio/run/device).
 
-## Install the APK
+1. Open Focus Fone, read the disclosure and tap **Agree and open Accessibility settings**.
+2. Turn on **Focus Fone blocker**. Blocked by Android? See [restricted settings](https://support.google.com/android/answer/12623953).
 
-1. Download one APK above. Open it on your phone and allow installation from that source if prompted. Turn that permission off again after installation.
-2. Open Focus Fone. On Android 13+, if Android restricts accessibility, go to **App info → ⋮ → Allow restricted settings**. If the option is missing, try enabling the service first, dismiss the notice, and return to App info.
-3. Tap **Open Accessibility settings** and enable **Focus Fone blocker**. Accessibility access lets a service inspect screen content and perform actions. Enable it only for a build you trust.
+To stop, tap **Withdraw consent** or turn the service off in Android settings.
 
-You can disable the service or uninstall the app at any time. That choice is yours. Focus Fone has no tamper protection.
+## Privacy
 
-For a development build, sign in to GitHub, open [Build debug APK](https://github.com/Chitra9xh/focus-phone/actions/workflows/build.yml), select a successful run, and download `focusfone-debug-apk` under Artifacts. Extract `app-debug.apk` from the ZIP. Different CI runs can use different signing keys.
+Accessibility access can expose what's on your screen. Focus Fone only checks the active app, interface IDs and visibility. Nothing leaves your phone.
 
-## Quote
+You can save a quote to show for 5 seconds. Leave it empty to turn it off.
 
-Enter a quote and tap **Save quote**. When a player is blocked, Focus Fone sends you Home immediately and displays the quote in the center of a black screen for five seconds. Save an empty quote to turn this off.
+## Missed a Short or Reel?
 
-## Black screen
+Turn on **Record view IDs (debug)**, visit the player, then turn it off. Compare the IDs with the [rules](app/src/main/java/com/focusfone/Rules.kt).
 
-Save a volume pattern in Focus Fone. For example, `UUDD` means press and release volume up twice, then volume down twice. Add **Focus Fone black screen** from your launcher’s widget picker. Tap the widget to cover the screen. Enter your pattern to exit. Volume buttons work normally again after exit.
+Still stuck? [Open an issue](https://github.com/Chitra9xh/focus-phone/issues) with your Android and app versions. Leave out personal info.
 
-The overlay is a visual cover, not a device lock. Android can reserve some keys for other services. If your pattern does not work, turn the display off using the power button to clear the overlay. Disabling the service also clears it.
+## Build
 
-## If a player is missed
+You need JDK 17, Android SDK 37, Gradle 9.9.1 and AGP 9.4.0.
 
-Turn on **Record view IDs (debug)**. Visit the player and return to Focus Fone. Compare the IDs with those from the regular feed. Turn recording off when finished. The app keeps up to 200 unique view IDs per target app on the phone. It does not save captions or messages. Player IDs can change when YouTube or Instagram update. Edit the IDs in [Rules.kt](app/src/main/java/com/focusfone/Rules.kt).
+```bash
+gradle :app:assembleDebug
+```
 
-## Android Studio
+For a release build, [create a keystore](https://developer.android.com/studio/publish/app-signing) outside the repo, set these variables and never commit the key or passwords:
 
-1. Install Android Studio with support for Android Gradle Plugin 9.4.0, JDK 17, and Android SDK Platform 37.
-2. Clone this repository and open its root folder. Install Gradle 9.9.1 locally. This project has no Gradle wrapper.
-3. In **Settings → Build, Execution, Deployment → Build Tools → Gradle**, select the local Gradle installation and JDK 17. Sync the project. Kotlin support comes from the Android Gradle Plugin.
-4. Select the `app` module and a connected Android device, then run it. For a command-line build, use `gradle :app:assembleDebug`. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+- `FOCUSFONE_STORE_FILE` (absolute path)
+- `FOCUSFONE_STORE_PASSWORD`
+- `FOCUSFONE_KEY_ALIAS`
+- `FOCUSFONE_KEY_PASSWORD`
 
-The optional standalone rule check uses the Kotlin command at the top of [RulesCheck.kt](tools/RulesCheck.kt). A phone is required to confirm which view IDs the installed apps expose.
+```bash
+gradle --no-daemon --no-configuration-cache :app:assembleRelease :app:bundleRelease
+```
